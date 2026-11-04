@@ -18,7 +18,7 @@ public class CONSULTA {
 
 		HttpSolrClient consulta = new HttpSolrClient.Builder("http://localhost:8983/solr/pruebas").build();
 		
-		String ficheroSalida = "C:\\Users\\ivan\\Desktop\\apache solar\\RESULTADO.txt" ; 
+		String ficheroSalida = "C:\\Users\\ivan\\Desktop\\apache solar\\RESULTADO.trec" ; 
 		
 		try (BufferedWriter escribir = new BufferedWriter(new FileWriter(ficheroSalida))){
 			leerFicheroMedQry(consulta,escribir) ; 
@@ -104,12 +104,12 @@ public class CONSULTA {
 		query.set("defType", "edismax");
 		
 		//APLICANDO PESOS EN DISTINTOS CAMPOS -> TITULO VALE MAS QUE RESUMEN 
-		query.set("qf", "titulo^2.0 resumen^1.0") ; 
+		query.set("qf", "titulo^3.0 resumen^1.0") ; 
 		
 		//BENEFICIAMOS EL SCORE SI LAS PALABRAS APARECEN JUNTAS 
-		query.set("pf", "titulo^2.5 resumen^1.5") ; 
+		query.set("pf", "titulo^5.0 resumen^2.0") ; 
 		
-		//PERMITIMOS QUE HAYA 2 PALABRAS AJENAS DE POR MEDIO 
+		//PERMITIMOS QUE HAYA 2 PALABRAS AJENAS EN EL MEDIO 
 		query.set("ps", 2) ; 
 		
 		query.setFields("id","score") ; 
@@ -127,8 +127,6 @@ public class CONSULTA {
 			    escribir.write(idActual + " Q0 " + idDoc + " " + (i+1) +
 			    		" " + score + " USUARIO->IVAN\n");
 			}
-			
-			escribir.write("\n------------------------------------\n\n");
 		} catch (SolrServerException e) {
 			e.printStackTrace();
 		} catch (IOException e) {
