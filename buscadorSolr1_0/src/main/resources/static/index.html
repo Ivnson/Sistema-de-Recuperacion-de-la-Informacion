@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Buscador MED</title>
+</head>
+<body>
+    <h1>Buscador Solr - Coleccion MED</h1>
+
+    <input type="text" id="consulta" size="50" placeholder="Escribe tu busqueda...">
+    <button onclick="buscar()">Buscar</button>
+
+    <p id="estado"></p>
+    <div id="resultados"></div>
+
+    <script>
+        //BUSCAR TAMBIEN AL PULSAR ENTER
+        document.getElementById('consulta').addEventListener('keydown', function (evento) {
+            if (evento.key === 'Enter') {
+                buscar();
+            }
+        });
+
+        //LLAMA A LA API DE SPRING BOOT Y MUESTRA LOS RESULTADOS
+        async function buscar() {
+            const texto = document.getElementById('consulta').value;
+            const respuesta = await fetch('/api/query?q=' + encodeURIComponent(texto));
+            const documentos = await respuesta.json();
+
+            document.getElementById('estado').textContent = documentos.length + ' resultados';
+
+            const contenedor = document.getElementById('resultados');
+            contenedor.innerHTML = '';
+
+            for (let i = 0; i < documentos.length; i++) {
+                const doc = documentos[i];
+
+                const cabecera = document.createElement('h3');
+                cabecera.textContent = (i + 1) + '. Documento ' + doc.id + ' (puntuacion: ' + doc.puntuacion.toFixed(3) + ')';
+
+                const titulo = document.createElement('p');
+                titulo.innerHTML = '<b>Titulo:</b> ';
+                titulo.appendChild(document.createTextNode(doc.titulo));
+
+                const resumen = document.createElement('p');
+                resumen.innerHTML = '<b>Resumen:</b> ';
+                resumen.appendChild(document.createTextNode(doc.resumen));
+
+                contenedor.appendChild(cabecera);
+                contenedor.appendChild(titulo);
+                contenedor.appendChild(resumen);
+                contenedor.appendChild(document.createElement('hr'));
+            }
+        }
+    </script>
+</body>
+</html>
