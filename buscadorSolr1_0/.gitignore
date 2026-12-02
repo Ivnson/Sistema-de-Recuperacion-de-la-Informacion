@@ -13,4 +13,5 @@ target/
 .springBeans
 .sts4-cache
 
+#para practica MB
 PRACTICA_MB/target/
