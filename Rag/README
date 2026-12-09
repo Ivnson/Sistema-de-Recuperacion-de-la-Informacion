@@ -1,0 +1,49 @@
+# Buscador RAG MED (Spring Boot + Apache Solr + Ollama)
+
+Buscador con generacion de texto sobre la coleccion MED.
+Solr recupera los documentos mas relevantes y el modelo `llama3.2:1b` de Ollama
+redacta la respuesta usando esos documentos como contexto.
+
+## Como arrancarlo
+1. Arrancar Solr (`bin\solr start`) con el core `pruebas` ya indexado.
+2. Tener Ollama instalado (https://ollama.com) y descargar el modelo una vez: `ollama pull llama3.2:1b`
+3. Ejecutar `SolrSpringbootAppApplication`.
+4. Abrir http://localhost:8080
+
+## Estructura
+- `service/SolrSearchService` -> recuperacion: consulta a Solr
+- `service/OllamaService` -> generacion: llama a Ollama (http://localhost:11434/api/generate)
+- `service/RagService` -> busca en Solr, construye el prompt con el contexto y genera la respuesta
+- `controller/RagController` -> GET /api/rag?q=pregunta
+- `controller/SolrQueryController` -> GET /api/query?q=texto (solo busqueda)
+- `static/index.html` -> pagina web
+
+## ¿Por qué no se usa Docker?
+
+En el ejemplo de la asignatura, Docker se usa para dos cosas:
+1. Ejecutar la aplicación RAG escrita en Python (Flask).
+2. Ejecutar Ollama, el programa que contiene el modelo de lenguaje.
+
+En este proyecto ninguna de las dos hace falta:
+
+- **La aplicación RAG está hecha en Java con Spring Boot**, reutilizando el buscador
+  de la entrega anterior. Se ejecuta directamente desde el IDE, igual que cualquier
+  proyecto Spring Boot, así que no necesita un contenedor de Python.
+- **Ollama se instala directamente en Windows** con su instalador oficial
+  (https://ollama.com). Una vez instalado se queda funcionando en segundo plano y
+  ofrece la misma API que dentro de Docker, en `http://localhost:11434`. La
+  aplicación lo llama con una petición HTTP (`RestTemplate`), así que el código
+  es el mismo en los dos casos.
+
+### Ventajas de quitar Docker
+- **Más sencillo de instalar y ejecutar:** solo hace falta Solr, Ollama y la aplicación.
+  No hay que instalar Docker Desktop ni levantar contenedores.
+- **Más rápido:** Ollama instalado en el equipo usa directamente la tarjeta gráfica,
+  sin configuración extra, por lo que el modelo responde antes.
+- **Menos piezas que pueden fallar:** no hay problemas de red entre contenedores
+  (por ejemplo, el contenedor no encuentra Solr en `localhost`).
+
+### Requisitos
+1. Apache Solr con el core `pruebas` indexado.
+2. Ollama instalado y el modelo descargado: `ollama pull llama3.2:1b`
+3. Java y Maven (o el IDE) para ejecutar `SolrSpringbootAppApplication`.
