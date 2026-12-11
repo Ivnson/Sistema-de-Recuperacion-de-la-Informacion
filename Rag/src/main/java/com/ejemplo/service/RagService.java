@@ -37,8 +37,11 @@ public class RagService {
 
         //2. AUMENTO: SE CONSTRUYE EL PROMPT CON LA PREGUNTA Y EL CONTEXTO
         String contexto = construirContexto(documentos);
-        String prompt = "Responde a la siguiente Pregunta: " + pregunta + ".\n"
-                + "Básate principalmente en este Contexto:\n" + contexto + "\n"
+        String prompt = "Eres un asistente medico. Usa el Contexto (articulos medicos en ingles) "
+                + "para responder en español, en un parrafo corto y claro, sin copiar el contexto. "
+                + "Indica entre parentesis los documentos que usas, por ejemplo (Documento 675).\n\n"
+                + "Contexto:\n" + contexto + "\n"
+                + "Pregunta: " + pregunta + "\n"
                 + "Respuesta:";
 
         //3. GENERACION: EL MODELO REDACTA LA RESPUESTA
