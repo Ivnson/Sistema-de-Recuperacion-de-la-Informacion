@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Buscador RAG MED</title>
+</head>
+<body>
+    <h1>Buscador RAG - Coleccion MED</h1>
+
+    <input type="text" id="consulta" size="60" placeholder="Escribe tu pregunta (en ingles)...">
+    <button onclick="preguntar()">Preguntar (RAG)</button>
+    <button onclick="buscar()">Solo buscar</button>
+
+    <h2>Respuesta:</h2>
+    <pre id="respuesta" style="white-space: pre-wrap;"></pre>
+
+    <div id="debug" style="display: none; margin-top: 24px; padding: 12px; border: 1px solid #ccc; background: #f8f8f8;">
+        <h2>Modo TEST (Debug)</h2>
+        <h3>Contexto:</h3>
+        <pre id="debug-contexto" style="white-space: pre-wrap;"></pre>
+        <h3>Prompt:</h3>
+        <pre id="debug-prompt" style="white-space: pre-wrap;"></pre>
+    </div>
+
+    <h2>Documentos:</h2>
+    <div id="resultados"></div>
+
+    <script>
+        //PULSAR ENTER = PREGUNTAR AL RAG
+        document.getElementById('consulta').addEventListener('keydown', function (evento) {
+            if (evento.key === 'Enter') {
+                preguntar();
+            }
+        });
+
+        //RAG: SOLR RECUPERA LOS DOCUMENTOS Y OLLAMA GENERA LA RESPUESTA
+        async function preguntar() {
+            const texto = document.getElementById('consulta').value;
+            document.getElementById('respuesta').textContent = 'Consultando... (el modelo puede tardar unos segundos)';
+            document.getElementById('debug').style.display = 'none';
+            document.getElementById('resultados').innerHTML = '';
+
+            try {
+                const respuesta = await fetch('/api/rag?q=' + encodeURIComponent(texto));
+                const datos = await respuesta.json();
+
+                document.getElementById('respuesta').textContent = datos.respuesta;
+
+                //MODO TEST: SE MUESTRAN EL CONTEXTO Y EL PROMPT ENVIADOS AL MODELO
+                if (datos.test) {
+                    document.getElementById('debug-contexto').textContent = datos.contexto;
+                    document.getElementById('debug-prompt').textContent = datos.prompt;
+                    document.getElementById('debug').style.display = 'block';
+                }
+
+                mostrarDocumentos(datos.documentos);
+            } catch (error) {
+                document.getElementById('respuesta').textContent = 'Error al consultar: ' + error;
+            }
+        }
+
+        //SOLO BUSQUEDA EN SOLR, SIN GENERACION DE TEXTO
+        async function buscar() {
+            const texto = document.getElementById('consulta').value;
+            document.getElementById('respuesta').textContent = '';
+            document.getElementById('debug').style.display = 'none';
+
+            const respuesta = await fetch('/api/query?q=' + encodeURIComponent(texto));
+            const documentos = await respuesta.json();
+            mostrarDocumentos(documentos);
+        }
+
+        //PINTA LA LISTA DE DOCUMENTOS
+        function mostrarDocumentos(documentos) {
+            const contenedor = document.getElementById('resultados');
+            contenedor.innerHTML = '';
+
+            for (let i = 0; i < documentos.length; i++) {
+                const doc = documentos[i];
+
+                const cabecera = document.createElement('h3');
+                cabecera.textContent = (i + 1) + '. Documento ' + doc.id + ' (puntuacion: ' + doc.puntuacion.toFixed(3) + ')';
+
+                const titulo = document.createElement('p');
+                titulo.innerHTML = '<b>Titulo:</b> ';
+                titulo.appendChild(document.createTextNode(doc.titulo));
+
+                const resumen = document.createElement('p');
+                resumen.innerHTML = '<b>Resumen:</b> ';
+                resumen.appendChild(document.createTextNode(doc.resumen));
+
+                contenedor.appendChild(cabecera);
+                contenedor.appendChild(titulo);
+                contenedor.appendChild(resumen);
+                contenedor.appendChild(document.createElement('hr'));
+            }
+        }
+    </script>
+</body>
+</html>
